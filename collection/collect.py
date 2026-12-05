@@ -22,6 +22,35 @@ LOCATIONS = {
     "Astana": ["Astana", "Астана", "Nur-Sultan", "Нұр-Сұлтан"],
     "Kazakhstan": ["Kazakhstan", "Казахстан", "Қазақстан"],
 }
+MORE_LOCATIONS = {
+    "Shymkent": ["Shymkent", "Шымкент", "Chimkent"],
+    "Aktau": ["Aktau", "Актау", "Ақтау"],
+    "Aktobe": ["Aktobe", "Актобе", "Ақтөбе"],
+    "Atyrau": ["Atyrau", "Атырау"],
+    "Karaganda": ["Karaganda", "Қарағанды", "Караганда", "Karagandy"],
+    "Kokshetau": ["Kokshetau", "Кокшетау", "Көкшетау"],
+    "Konaev": ["Konayev", "Конаев", "Қонаев", "Qonaev", "Konaev", "Kapchagay"],
+    "Kostanay": ["Kostanay", "Костанай", "Қостанай"],
+    "Kyzylorda": ["Kyzylorda", "Кызылорда", "Қызылорда"],
+    "Oskemen": ["Ust-Kamenogorsk", "Усть-Каменогорск", "Өскемен", "Oskemen"],
+    "Oral": ["Uralsk", "Уральск", "Орал", "Oral"],
+    "Pavlodar": ["Pavlodar", "Павлодар"],
+    "Petropavl": ["Petropavlovsk", "Петропавловск", "Петропавл", "Petropavl"],
+    "Semey": ["Semey", "Семей", "Семипалатинск", "Semei"],
+    "Taldykorgan": ["Taldykorgan", "Талдыкорган", "Талдықорған"],
+    "Taraz": ["Taraz", "Тараз"],
+    "Turkistan": ["Turkistan", "Туркестан", "Түркістан"],
+    "Zhezkazgan": ["Zhezkazgan", "Жезказган", "Жезқазған", "Dzhezkazgan"],
+}
+OTHER_CITY_NAMES = {
+    "Ekibastuz": ["Ekibastuz", "Экибастуз", "Екібастұз"],
+    "Temirtau": ["Temirtau", "Темиртау", "Теміртау"],
+    "Rudny": ["Rudny", "Рудный"],
+    "Balkhash": ["Balkhash", "Балхаш", "Балқаш"],
+    "Zhanaozen": ["Zhanaozen", "Жанаозен", "Жаңаөзен"],
+}
+POPULATION_NAMES = {"Konaev": "Konayev", "Oskemen": "Ust-Kamenogorsk",
+                    "Oral": "Uralsk", "Petropavl": "Petropavlovsk"}
 REPO_BANDS = ["1..5", "6..20", ">=21"]
 last_request = 0
 
@@ -127,22 +156,32 @@ def graphql(selections, token):
 def profile_place(location):
     text = (location or "").casefold()
     country = re.search(r"\b(kazakhstan|казахстан|қазақстан)\b", text)
-    almaty = re.search(r"\b(almaty|алматы)\b", text)
-    region = re.search(r"\b(region|oblast|област\w*|облыс\w*)\b", text)
-    astana = re.search(r"\b(astana|астана|nur[ -]?sultan|н[ұу]р[ -]?султан|нұр[ -]?сұлтан)\b", text)
-    if almaty and astana:
+    qualifiers = {"region", "oblast", "область", "области", "облысы"}
+    cities = {**{k: v for k, v in LOCATIONS.items() if k != "Kazakhstan"},
+              **MORE_LOCATIONS, **OTHER_CITY_NAMES}
+    matches = set()
+    for city, variants in cities.items():
+        for variant in variants:
+            pattern = r"(?<!\w)" + re.escape(variant.casefold()) + r"(?!\w)"
+            match = re.search(pattern, text)
+            if not match:
+                continue
+            tail = re.match(r"\s+(\w+)", text[match.end():])
+            if not tail or tail[1] not in qualifiers:
+                matches.add(city)
+    if len(matches) == 1:
+        return next(iter(matches))
+    if country or len(matches) > 1:
         return "Kazakhstan"
-    if almaty and not region:
-        return "Almaty"
-    if astana:
-        return "Astana"
-    return "Kazakhstan" if country else None
+    return None
 
 
-def collect_repositories(token, limit):
+def collect_repositories(token, limit, people=None):
     file = RAW / "github_repositories.jsonl"
     saved = load_lines(file, "owner_id")
-    candidates = [user for user in discover(token)[:limit] if user["id"] not in saved]
+    supplemental = people is not None
+    people = discover(token)[:limit] if people is None else people
+    candidates = [user for user in people if user["id"] not in saved]
     fields = """{
       databaseId location
       repositories(first:12,isFork:false,privacy:PUBLIC,ownerAffiliations:[OWNER],
@@ -183,9 +222,58 @@ def collect_repositories(token, limit):
                 "owner_id": user["id"], "places": [place],
                 "collected_at": datetime.now(timezone.utc).isoformat(), "repos": repos,
             }
+            if supplemental:
+                record["cohort"] = "regional supplement"
             append_line(file, record)
             saved[user["id"]] = record
         print(f"{len(saved)} matching profiles, {sum(len(x['repos']) for x in saved.values())} candidate repositories", flush=True)
+
+
+def expand_cities(token, per_city):
+    existing = load_lines(RAW / "github_repositories.jsonl", "owner_id")
+    path = RAW / "github_search.json"
+    searches = json.loads(path.read_text())
+    logins = {u["id"]: u["login"] for result in searches.values() for u in result["items"]}
+    updates_file = RAW / "github_profile_cities.jsonl"
+    updated = load_lines(updates_file, "owner_id")
+    unassigned = [person for person, row in existing.items()
+                  if row["places"] == ["Kazakhstan"] and person not in updated]
+    for start in range(0, len(unassigned), 24):
+        batch = unassigned[start:start + 24]
+        response = graphql([f'u{i}:user(login:{json.dumps(logins[person])}) {{ databaseId location }}'
+                            for i, person in enumerate(batch)], token)
+        for i, person in enumerate(batch):
+            profile = response.get(f"u{i}")
+            city = profile_place(profile["location"]) if profile and profile["databaseId"] == person else None
+            append_line(updates_file, {"owner_id": person, "city": city,
+                                       "collected_at": datetime.now(timezone.utc).isoformat()})
+    supplement = {}
+    all_old_ids = set(existing)
+    for city, variants in MORE_LOCATIONS.items():
+        members = {}
+        for variant in variants[:2]:
+            query = f'location:"{variant}" repos:>=1 type:user'
+            if query not in searches:
+                result = api("search/users", {"q": query, "per_page": 25}, token)
+                searches[query] = {
+                    "place": city, "band": "regional supplement", "total_count": result["total_count"],
+                    "incomplete_results": result["incomplete_results"],
+                    "items": [{"id": u["id"], "login": u["login"]} for u in result["items"]],
+                }
+                save_json(path, searches)
+            for user in searches[query]["items"]:
+                if user["id"] not in all_old_ids:
+                    members.setdefault(user["id"], user)
+            if len(members) >= per_city * 3:
+                break
+        candidates = list(members.values())
+        random.Random(306).shuffle(candidates)
+        existing_count = sum(row.get("cohort") == "regional supplement" and row["places"] == [city]
+                             for row in existing.values())
+        for user in candidates[:max(0, per_city - existing_count)]:
+            supplement.setdefault(user["id"], user)
+        print(f"{city}: {len(candidates)} new accounts in search results", flush=True)
+    collect_repositories(token, 0, list(supplement.values()))
 
 
 def collect_collaboration(token, per_group):
@@ -277,9 +365,10 @@ def collect_collaboration(token, per_group):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["repositories", "collaboration", "population"])
+    parser.add_argument("part", choices=["repositories", "cities", "collaboration", "population"])
     parser.add_argument("--limit", type=int, default=450)
     parser.add_argument("--per-star-group", type=int, default=30)
+    parser.add_argument("--per-city", type=int, default=10)
     args = parser.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
     token = None
@@ -287,6 +376,8 @@ if __name__ == "__main__":
         token = os.environ.get("GH_TOKEN") or subprocess.check_output(["gh", "auth", "token"], text=True).strip()
     if args.part == "repositories":
         collect_repositories(token, args.limit)
+    elif args.part == "cities":
+        expand_cities(token, args.per_city)
     elif args.part == "collaboration":
         collect_collaboration(token, args.per_star_group)
     else:
