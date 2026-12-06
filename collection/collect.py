@@ -16,7 +16,6 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
-POPULATION = "https://stat.gov.kz/api/iblock/element/283306/file/en/"
 LOCATIONS = {
     "Almaty": ["Almaty", "Алматы"],
     "Astana": ["Astana", "Астана", "Nur-Sultan", "Нұр-Сұлтан"],
@@ -49,8 +48,6 @@ OTHER_CITY_NAMES = {
     "Balkhash": ["Balkhash", "Балхаш", "Балқаш"],
     "Zhanaozen": ["Zhanaozen", "Жанаозен", "Жаңаөзен"],
 }
-POPULATION_NAMES = {"Konaev": "Konayev", "Oskemen": "Ust-Kamenogorsk",
-                    "Oral": "Uralsk", "Petropavl": "Petropavlovsk"}
 REPO_BANDS = ["1..5", "6..20", ">=21"]
 last_request = 0
 
@@ -365,20 +362,16 @@ def collect_collaboration(token, per_group):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["repositories", "cities", "collaboration", "population"])
+    parser.add_argument("part", choices=["repositories", "cities", "collaboration"])
     parser.add_argument("--limit", type=int, default=450)
     parser.add_argument("--per-star-group", type=int, default=30)
     parser.add_argument("--per-city", type=int, default=10)
     args = parser.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
-    token = None
-    if args.part != "population":
-        token = os.environ.get("GH_TOKEN") or subprocess.check_output(["gh", "auth", "token"], text=True).strip()
+    token = os.environ.get("GH_TOKEN") or subprocess.check_output(["gh", "auth", "token"], text=True).strip()
     if args.part == "repositories":
         collect_repositories(token, args.limit)
     elif args.part == "cities":
         expand_cities(token, args.per_city)
-    elif args.part == "collaboration":
-        collect_collaboration(token, args.per_star_group)
     else:
-        (RAW / "population_2025.xlsx").write_bytes(fetch(POPULATION))
+        collect_collaboration(token, args.per_star_group)
