@@ -1,0 +1,8 @@
+{
+  "retrieval_started_utc": "2026-12-08T18:15:06.063325+00:00",
+  "retrieval_finished_utc": "2026-12-08T18:24:27.365915+00:00",
+  "event_window_start_utc": "2026-11-09T12:15:06.063325+00:00",
+  "event_window_end_utc": "2026-12-08T12:15:06.063325+00:00",
+  "accounts": 100,
+  "fully_retrieved_accounts": 100
+}

@@ -1,21 +1,10 @@
-# Related work for the Week 12 proposal
 
-This initial reading list records what each work adds to the proposed study. Links point to the paper or an author-hosted copy.
+## References for the expanded methodology
 
-| Work | What it shows or measures | How it informs this study |
-|---|---|---|
-| [Kalliamvakou et al., The Promises and Perils of Mining GitHub](https://doi.org/10.1145/2597073.2597074) | GitHub repositories are used for many activities, including personal work and hosting. Platform fields can mislead about development activity. | Define the sampling frame and keep an explicit Unknown category. |
-| [Munaiah et al., Curating GitHub for Engineered Software Projects](https://doi.org/10.1007/s10664-017-9512-6) | Uses engineering-practice indicators to identify repositories that contain engineered software. | Engineered-project filtering serves a different goal. Learning material and documentation are in scope here. |
-| [Prana et al., Categorizing the Content of GitHub README Files](https://doi.org/10.1007/s10664-018-9660-3) | Manually annotated 4,226 sections of 393 README files. README files varied in which kinds of information they contained. | Code a repository using purpose evidence wherever available and distinguish a missing README from a generic one. |
-| [Li et al., How Are Multilingual Systems Constructed?](https://doi.org/10.1145/3631967) | Uses descriptions, topics and README material to help identify project functionality domains and relate them to language use. | Keep project type and primary language as different variables, and write a codebook before the main sample. |
-| [GitRanking: A Ranking of GitHub Topics for Software Classification Using Active Sampling](https://doi.org/10.1002/spe.3238) | Builds a domain taxonomy from GitHub topics and considers how users assign them. | Use topics as evidence with other documentation. In the local snapshot, tags cover only a subset. |
-| [Topic Recommendation for Software Repositories Using Multi-Label Classification Algorithms](https://research.tudelft.nl/en/publications/topic-recommendation-for-software-repositories-using-multi-label-/) | Uses repository descriptions, README text, wiki pages and file names for topic recommendation. | Project evidence can come from several text fields. The proposed primary type and the original tags answer different questions. |
-| [Borges et al., Understanding the Factors That Impact the Popularity of GitHub Repositories](https://arxiv.org/abs/1606.04984) | Examines application domain and programming language in a study of GitHub stars. Its companion domain dataset focuses on highly starred repositories. | A study about what users build should allow projects without stars and should state the difference in sampling. |
-| [The Appropriation of GitHub for Curation](https://doi.org/10.7717/peerj-cs.134) | Interviews GitHub users who curate community knowledge in repositories. | A repository can host a collection or reference resource, so keep a category for documentation and content. |
-| [Wachs et al., The Geography of Open Source Software: Evidence from GitHub](https://www.ssoar.info/ssoar/handle/document/95262) | Builds a geographical picture of active contributors using profile locations and additional links. | Use locations as signals associated with profiles and state the limits of geographic inference. |
-| [Bayan, Agentic AI Under a Five-Hour Deadline](https://doi.org/10.3390/bdcc10120410) | Uses a defined collection of 3,649 repositories created for the HackAlem AI hackathon in Astana and examines event-time artifacts. | A relevant Kazakhstan comparison with an event-defined population. Our frame spans public personal repositories found through profile locations and includes projects outside that event. |
-| [A Systematic Mapping Study of Software Development With GitHub](https://doi.org/10.1109/ACCESS.2017.2682323) | Maps empirical GitHub research and describes distinctions among applications, tools, libraries, frameworks and documentation. | Starting structure for broad functional categories without assuming they cover every local repository. |
-
-[GitHub Innovation Graph for Kazakhstan](https://innovationgraph.github.com/economies/kz) is a companion data source for context. Its published measures cover activity and language use at country level. They do not provide repository-purpose labels for our account sample.
-
-The proposed contribution is a documented, cross-category description of the public repository purposes in this Kazakhstan profile sample. The overlap with prior work will be reassessed before the manuscript makes a novelty claim.
+| Work | Use in Week 14 |
+|---|---|
+| [Cohen, A Coefficient of Agreement for Nominal Scales](https://doi.org/10.1177/001316446002000104) | Defines the chance-adjusted agreement measure for the independent type labels. |
+| [Pfeiffer, What Constitutes Software? An Empirical, Descriptive Study of Artifacts](https://researcher.itu.dk/ws/portalfiles/portal/85191448/msr_2020_paper.pdf) | Distinguishes code, data and documentation as artifacts in repositories. Codebook categories here characterize repository purpose across those materials. |
+| [Gousios, Pinzger and van Deursen, An Exploratory Study of the Pull-Based Software Development Model](https://doi.org/10.1145/2568225.2568260) | Treats pull requests as a collaboration mechanism. An opened PR is an observable contribution attempt, regardless of whether it merged. |
+| [Gousios and Spinellis, GHTorrent: GitHub's Data from a Firehose](https://doi.org/10.1109/MSR.2012.6224294) | Motivates documenting which event stream was used and its coverage limits. |
+| [ACM SIGSOFT Empirical Standards](https://www2.sigsoft.org/EmpiricalStandards/docs/standards) | Provides repository-mining criteria for reporting the sampling frame, threats to validity and reproducibility artifacts. |
