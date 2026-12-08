@@ -362,12 +362,18 @@ def collect_collaboration(token, per_group):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("part", choices=["repositories", "cities", "collaboration"])
+    parser.add_argument("part", choices=["repositories", "cities", "collaboration", "pldb"])
     parser.add_argument("--limit", type=int, default=450)
     parser.add_argument("--per-star-group", type=int, default=30)
     parser.add_argument("--per-city", type=int, default=10)
     args = parser.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
+    if args.part == "pldb":
+        data = fetch("https://pldb.io/pldb.csv")
+        if data is None:
+            raise SystemExit("PLDB CSV was unavailable.")
+        (RAW / "pldb.csv").write_bytes(data)
+        raise SystemExit(0)
     token = os.environ.get("GH_TOKEN") or subprocess.check_output(["gh", "auth", "token"], text=True).strip()
     if args.part == "repositories":
         collect_repositories(token, args.limit)
