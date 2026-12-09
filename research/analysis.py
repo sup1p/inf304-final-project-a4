@@ -19,7 +19,9 @@ def load(path):
 
 
 def labels(path, expected):
-    result = load(path).set_index("repo_id", verify_integrity=True)["primary_type"].str.strip()
+    result = load(path).set_index("repo_id")["primary_type"].str.strip()
+    if not result.index.is_unique:
+        raise ValueError(f"{path.name}: duplicate repository IDs")
     missing = expected.difference(result.index)
     invalid = result.loc[result.index.intersection(expected)].loc[lambda labels: ~labels.isin(TYPES)]
     if len(missing) or len(invalid):
@@ -60,6 +62,7 @@ def describe_snapshot(sample):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provisional", type=Path, help="Summarize a single provisional coding pass")
     parser.add_argument("--reviewer-a", type=Path)
     parser.add_argument("--reviewer-b", type=Path)
     parser.add_argument("--adjudication", type=Path)
@@ -67,28 +70,34 @@ def main():
 
     sample = load(DATA / "sample.csv")
     describe_snapshot(sample)
-    if args.reviewer_a is None and args.reviewer_b is None:
+    if args.provisional and (args.reviewer_a or args.reviewer_b or args.adjudication):
+        parser.error("Use one provisional file or independent review files.")
+    if args.provisional is None and args.reviewer_a is None and args.reviewer_b is None:
         return
-    if not args.reviewer_a or not args.reviewer_b:
-        parser.error("Supply both independent reviewer files.")
 
     roster = load(DATA / "review_roster.csv")
     expected = pd.Index(roster["repo_id"])
-    overlap = pd.Index(roster.loc[roster["repeat_review"].eq("yes"), "repo_id"])
-    a = labels(args.reviewer_a, expected)
-    b = labels(args.reviewer_b, overlap)
-    a_overlap = a.reindex(overlap)
-    print(f"Pre-adjudication agreement: {a_overlap.eq(b).mean():.1%} across {len(overlap)} projects")
-    if a_overlap.nunique() == b.nunique() == 1 and a_overlap.iloc[0] == b.iloc[0]:
-        print("Cohen's kappa: undefined because both reviewers used one identical category")
+    if args.provisional:
+        a = labels(args.provisional, expected)
+        print("\nProvisional coding from one pass. Agreement was not measured.")
     else:
-        print(f"Cohen's kappa: {cohen_kappa_score(a_overlap, b):.3f}")
-    conflicts = overlap[a_overlap.ne(b).to_numpy()]
-    if len(conflicts) and not args.adjudication:
-        print("Adjudication is required for", len(conflicts), "disagreements.")
-        return
-    if len(conflicts):
-        a.loc[conflicts] = labels(args.adjudication, conflicts)
+        if not args.reviewer_a or not args.reviewer_b:
+            parser.error("Supply both independent reviewer files.")
+        overlap = pd.Index(roster.loc[roster["repeat_review"].eq("yes"), "repo_id"])
+        a = labels(args.reviewer_a, expected)
+        b = labels(args.reviewer_b, overlap)
+        a_overlap = a.reindex(overlap)
+        print(f"Pre-adjudication agreement: {a_overlap.eq(b).mean():.1%} across {len(overlap)} projects")
+        if a_overlap.nunique() == b.nunique() == 1 and a_overlap.iloc[0] == b.iloc[0]:
+            print("Cohen's kappa: undefined because both reviewers used one identical category")
+        else:
+            print(f"Cohen's kappa: {cohen_kappa_score(a_overlap, b):.3f}")
+        conflicts = overlap[a_overlap.ne(b).to_numpy()]
+        if len(conflicts) and not args.adjudication:
+            print("Adjudication is required for", len(conflicts), "disagreements.")
+            return
+        if len(conflicts):
+            a.loc[conflicts] = labels(args.adjudication, conflicts)
 
     classified = sample.assign(primary_type=sample["repo_id"].map(a))
     print("\nProject types including Unknown")
